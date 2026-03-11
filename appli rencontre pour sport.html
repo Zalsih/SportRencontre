@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportMeet - App Mobile</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d6efd">
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#eef2f7}
+header{background:#0d6efd;color:white;padding:20px;text-align:center}
+nav{background:#111;padding:10px;text-align:center;position:sticky;top:0;z-index:1000}
+nav button{margin:4px;padding:10px 14px;border:none;border-radius:6px;background:#0d6efd;color:white;cursor:pointer}
+section{display:none;padding:20px;max-width:1100px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{background:white;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,0.15);overflow:hidden}
+.card img{width:100%;height:160px;object-fit:cover}
+.cardBody{padding:12px}
+input,select,textarea{width:95%;padding:10px;margin:6px;border-radius:6px;border:1px solid #ccc}
+button.primary{background:#0d6efd;color:white;border:none;padding:10px 14px;border-radius:6px}
+.swipeCard{max-width:340px;margin:auto;background:white;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,0.2);overflow:hidden;text-align:center}
+.swipeCard img{width:100%;height:240px;object-fit:cover}
+.swipeActions button{margin:10px;padding:12px 18px;border:none;border-radius:30px;font-size:16px}
+.like{background:#28a745;color:white}
+.dislike{background:#dc3545;color:white}
+.chatBox{height:220px;overflow-y:auto;border:1px solid #ccc;background:white;padding:10px;margin-bottom:10px}
+.notification{background:#fff3cd;padding:10px;border-radius:8px;margin:6px 0}
+.level{background:#e7f1ff;padding:6px;border-radius:6px;font-size:12px}
+.map{height:300px;background:#d0d8e8;border-radius:10px;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<header>
+<h1>SportMeet 🚀</h1>
+<p>Startup de rencontres sportives</p>
+</header>
+<nav>
+<button onclick="show('login')">Connexion</button>
+<button onclick="show('register')">Créer profil</button>
+<button onclick="show('discover')">Découverte</button>
+<button onclick="show('profiles')">Sportifs</button>
+<button onclick="show('matches')">Matchs</button>
+<button onclick="show('chat')">Messages</button>
+<button onclick="show('map')">Carte</button>
+<button onclick="show('notifications')">Notifications</button>
+</nav>
+<section id="login">
+<h2>Connexion</h2>
+<input id="loginEmail" placeholder="Email">
+<input id="loginPassword" type="password" placeholder="Mot de passe">
+<button class="primary" onclick="login()">Connexion</button>
+</section>
+<section id="register">
+<h2>Créer profil sportif</h2>
+<input id="name" placeholder="Nom">
+<input id="age" type="number" placeholder="Age">
+<select id="sport">
+<option>Football</option>
+<option>Basket</option>
+<option>Running</option>
+<option>Musculation</option>
+<option>Tennis</option>
+<option>Vélo</option>
+<option>Natation</option>
+<option>Escalade</option>
+</select>
+<input id="city" placeholder="Ville">
+<select id="level">
+<option>Débutant</option>
+<option>Intermédiaire</option>
+<option>Confirmé</option>
+<option>Professionnel</option>
+</select>
+<textarea id="bio" placeholder="Description"></textarea>
+<input id="photo" placeholder="URL photo profil">
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Mot de passe">
+<button class="primary" onclick="register()">Créer profil</button>
+</section>
+<section id="discover">
+<h2>Découverte (Swipe)</h2>
+<div id="swipe"></div>
+</section>
+<section id="profiles">
+<h2>Sportifs</h2>
+<div class="grid" id="profileList"></div>
+</section>
+<section id="matches">
+<h2>Mes Matchs ❤️</h2>
+<div id="matchList"></div>
+</section>
+<section id="chat">
+<h2>Chat</h2>
+<div class="chatBox" id="chatBox"></div>
+<input id="chatInput" placeholder="message">
+<button class="primary" onclick="sendMsg()">Envoyer</button>
+</section>
+<section id="map">
+<h2>Sportifs autour de toi</h2>
+<div class="map">🗺 Carte interactive (prototype)</div>
+</section>
+<section id="notifications">
+<h2>Notifications</h2>
+<div id="notifList"></div>
+</section>
+<script>
+let users=JSON.parse(localStorage.getItem("users"))||[];
+let matches=JSON.parse(localStorage.getItem("matches"))||[];
+let messages=JSON.parse(localStorage.getItem("messages"))||[];
+let notifications=JSON.parse(localStorage.getItem("notifications"))||[];
+let currentUser=null;
+let swipeIndex=0;
+function save(){localStorage.setItem("users",JSON.stringify(users));localStorage.setItem("matches",JSON.stringify(matches));localStorage.setItem("messages",JSON.stringify(messages));localStorage.setItem("notifications",JSON.stringify(notifications));}
+function show(id){document.querySelectorAll("section").forEach(s=>s.style.display="none");document.getElementById(id).style.display="block";if(id==='profiles')loadProfiles();if(id==='discover')loadSwipe();if(id==='matches')loadMatches();if(id==='chat')loadChat();if(id==='notifications')loadNotif();}
+function register(){const u={id:Date.now(),name:name.value,age:age.value,sport:sport.value,city:city.value,level:level.value,bio:bio.value,photo:photo.value||"https://picsum.photos/400",email:email.value,password:password.value};users.push(u);save();alert("profil créé");show('login');}
+function login(){const u=users.find(x=>x.email===loginEmail.value && x.password===loginPassword.value);if(!u)return alert("erreur");currentUser=u;show('discover');}
+function loadProfiles(){const box=profileList;box.innerHTML="";users.filter(u=>u.id!==currentUser?.id).forEach(u=>{const c=document.createElement("div");c.className="card";c.innerHTML=`<img src="${u.photo}"><div class="cardBody"><h3>${u.name}</h3><p>${u.sport}</p><div class="level">${u.level}</div><p>${u.city}</p><button onclick="like(${u.id})">❤️ Match</button></div>`;box.appendChild(c);});}
+function loadSwipe(){const list=users.filter(u=>u.id!==currentUser?.id);if(!list.length)return;const u=list[swipeIndex%list.length];swipe.innerHTML=`<div class="swipeCard"><img src="${u.photo}"><h2>${u.name}</h2><p>${u.sport} • ${u.level}</p><p>${u.bio}</p><div class="swipeActions"><button class="dislike" onclick="nextSwipe()">❌</button><button class="like" onclick="like(${u.id});nextSwipe()">❤️</button></div></div>`;}
+function nextSwipe(){swipeIndex++;loadSwipe();}
+function like(id){matches.push({a:currentUser.id,b:id});notifications.push({text:"Nouveau match !"});save();}
+function loadMatches(){matchList.innerHTML="";matches.forEach(m=>{if(m.a===currentUser.id||m.b===currentUser.id){const id=m.a===currentUser.id?m.b:m.a;const u=users.find(x=>x.id===id);const d=document.createElement("div");d.innerHTML="❤️ "+u.name+" - "+u.sport;matchList.appendChild(d);}})}
+function sendMsg(){messages.push({u:currentUser.name,t:chatInput.value});chatInput.value="";save();loadChat();}
+function loadChat(){chatBox.innerHTML="";messages.forEach(m=>{const d=document.createElement("div");d.textContent=m.u+": "+m.t;chatBox.appendChild(d);});}
+function loadNotif(){notifList.innerHTML="";notifications.forEach(n=>{const d=document.createElement("div");d.className="notification";d.textContent=n.text;notifList.appendChild(d);});}
+show('login');
+if("serviceWorker" in navigator){navigator.serviceWorker.register("service-worker.js").then(()=>console.log("Service Worker actif"));}
+</script>
+</body>
+</html>
+
